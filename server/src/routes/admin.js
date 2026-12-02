@@ -121,6 +121,7 @@ export function adminRouter(svc, { config, secrets }) {
   r.post('/devices/:id/approve-wipe', (req, res) => res.json(clean(svc.approveWipe(id(req), req.admin))));
   r.post('/devices/:id/returned', (req, res) => res.json(clean(svc.markReturned(id(req), req.actor))));
   r.post('/devices/:id/allow-reenroll', (req, res) => res.json(clean(svc.allowReenroll(id(req), req.actor))));
+  r.delete('/devices/:id', (req, res) => res.json(svc.deleteDevice(id(req), req.actor)));
   r.post('/devices/:id/recovery-key', (req, res) => res.json({ recoveryKey: svc.revealRecoveryKey(id(req), req.actor) }));
 
   r.get('/audit', (req, res) => {

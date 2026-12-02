@@ -221,6 +221,7 @@
     if (!['ACTIVE', 'RETURNED'].includes(d.state)) out.push(b('returned', 'Mark returned'));
     if (d.key_escrowed) out.push(b('recovery-key', 'Recovery key'));
     if (d.state !== 'WIPED') out.push(b('allow-reenroll', 'Allow re-enroll', 'subtle'));
+    out.push(b('remove', 'Remove', 'subtle'));
     return `<div class="actions">${out.join('')}</div>`;
   }
 
@@ -376,6 +377,11 @@
         if (!await dialog('Allow re-enrollment?', '<p>Only do this if this laptop was reinstalled or its agent was set up again. For the next 24 hours, the laptop can register again with an enrollment token. A missing laptop that re-enrolls keeps its state and is locked again.</p>', 'Allow for 24 h', true)) return;
         await api(`/devices/${id}/allow-reenroll`, { body: {} });
         flash('Re-enrollment allowed for 24 hours');
+      } else if (act === 'remove') {
+        const dev = lastDevices.find((x) => String(x.id) === String(id));
+        if (!await dialog('Remove this laptop?', `<p>This permanently removes <b>${esc(dev ? dev.serial : 'this laptop')}</b> from the dashboard and <b>deletes its stored recovery key</b>.</p><p>Only do this for a laptop that has been decommissioned or where the agent has been uninstalled. If the agent is still running, the laptop will re-appear at its next check-in.</p>`, 'Remove', true)) return;
+        await api(`/devices/${id}`, { method: 'DELETE' });
+        flash('Laptop removed from dashboard');
       } else if (act === 'assign') {
         const opts = employees.filter((e) => e.status === 'ACTIVE').map((e) => `<option value="${e.id}">${esc(e.name)} (${esc(e.emp_code)})</option>`).join('');
         const fd = await dialog('Assign laptop', `<label>Employee<select name="employeeId"><option value="">— Unassigned —</option>${opts}</select></label>`, 'Assign');

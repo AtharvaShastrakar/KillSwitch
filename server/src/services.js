@@ -151,6 +151,20 @@ export function createServices({ db, secrets, config }) {
     return getDevice(deviceId);
   }
 
+  // Permanently remove a device from the dashboard. This deletes its escrowed recovery key,
+  // so only use it for laptops that have been decommissioned or are no longer managed.
+  function deleteDevice(deviceId, actor) {
+    return tx(() => {
+      const d = getDevice(deviceId);
+      // Record the removal first (audit keeps the serial even after the device row is gone).
+      audit(actor, 'DEVICE_REMOVED', { deviceId, employeeId: d.employee_id, details: { serial: d.serial, hostname: d.hostname, state: d.state } });
+      q('DELETE FROM commands WHERE device_id = ?').run(deviceId);
+      q('DELETE FROM wipe_approvals WHERE device_id = ?').run(deviceId);
+      q('DELETE FROM devices WHERE id = ?').run(deviceId);
+      return { removed: true, serial: d.serial };
+    });
+  }
+
   function assignDevice(deviceId, employeeId, actor) {
     return tx(() => {
       const d = getDevice(deviceId);
@@ -457,7 +471,7 @@ export function createServices({ db, secrets, config }) {
   }
 
   return {
-    S, audit, tick, parseLastDay, cancelOffboarding, allowReenroll, getDevice, getEmployee,
+    S, audit, tick, parseLastDay, cancelOffboarding, allowReenroll, deleteDevice, getDevice, getEmployee,
     createEmployee, offboardEmployee, assignDevice, lockDevice, cancelLock,
     requestWipe, approveWipe, markReturned, revealRecoveryKey,
     createEnrollToken, enroll, deviceFromToken, heartbeat, ack, tx, q,
