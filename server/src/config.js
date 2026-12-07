@@ -20,7 +20,10 @@ export function loadConfig() {
     tzOffset,
     graceDays: num('GRACE_DAYS', 10),
     wipeAfterLockDays: num('WIPE_AFTER_LOCK_DAYS', 20),
-    leaseDays: num('LEASE_DAYS', 7),
+    // Offline self-lock is disabled by default: a very long lease means an offline agent never
+    // self-locks. Locking is manual only, from the dashboard. To re-enable the offline safety net,
+    // set LEASE_DAYS to a small value (e.g. 7).
+    leaseDays: num('LEASE_DAYS', 36500),
     requiredWipeApprovals: num('REQUIRED_WIPE_APPROVALS', 2),
     wipeMaxPerHour: num('WIPE_MAX_PER_HOUR', 3),
     commandTtlMs: num('COMMAND_TTL_MS', 60 * 60 * 1000),

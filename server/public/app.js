@@ -141,7 +141,7 @@
       if (d.state === 'LOCKED') items.push({ sev: 'warn', t: `Locked, not returned: ${d.serial}`, d: `Wipe approval in ${fmtLeft(d.wipe_due_at)}${name}.` });
       if (d.state === 'GRACE' && d.grace_ends_at - Date.now() < 3 * me.settings.dayMs) items.push({ sev: 'warn', t: `Locks soon: ${d.serial}`, d: `Grace period ends in ${fmtLeft(d.grace_ends_at)}${name}.` });
       if (['ACTIVE', 'OFFBOARDING', 'GRACE'].includes(d.state) && d.last_seen && Date.now() - d.last_seen > 3 * 86_400_000) {
-        items.push({ sev: 'info', t: `Offline for ${ago(d.last_seen).replace(' ago', '')}: ${d.serial}`, d: `Locks itself after ${me.settings.leaseDays} days offline${name}.` });
+        items.push({ sev: 'info', t: `Offline for ${ago(d.last_seen).replace(' ago', '')}: ${d.serial}`, d: `No recent check-in${name}. Lock it manually if needed.` });
       }
     }
     const order = { crit: 0, warn: 1, info: 2 };

@@ -96,8 +96,8 @@ test('cancelling an exit returns a locked laptop to normal and it is not re-lock
   svc.assignDevice(deviceId, emp.id, 'x');
   svc.offboardEmployee(emp.id, Date.now() - 1, 'x');
   svc.tick();
-  db.prepare('UPDATE devices SET grace_ends_at = 0 WHERE id = ?').run(deviceId);
-  svc.tick();
+  // Locking is manual: an admin locks the device from the dashboard.
+  svc.tx(() => svc.lockDevice(deviceId, 'admin:admin1', 'manual lock'));
   assert.equal(dev(svc, deviceId).state, S.LOCKED);
   const lockId = cmdIdOf(svc.heartbeat(dev(svc, deviceId), {}).commands[0]);
   svc.ack(dev(svc, deviceId), { commandId: lockId, ok: true, result: 'locked' });
@@ -110,6 +110,19 @@ test('cancelling an exit returns a locked laptop to normal and it is not re-lock
   assert.ok(hb.lease, 'active laptop gets a lease again');
   svc.tick();
   assert.equal(dev(svc, deviceId).state, S.ACTIVE);
+});
+
+test('grace period ending does NOT auto-lock; locking is manual only', () => {
+  const { svc, db } = setup();
+  const { deviceId } = enrollOne(svc);
+  const emp = svc.createEmployee({ empCode: 'E1', name: 'Asha' }, 'x');
+  svc.assignDevice(deviceId, emp.id, 'x');
+  svc.offboardEmployee(emp.id, Date.now() - 1, 'x');
+  svc.tick();                                                   // employee LEFT, device enters GRACE
+  assert.equal(dev(svc, deviceId).state, S.GRACE);
+  db.prepare('UPDATE devices SET grace_ends_at = 0 WHERE id = ?').run(deviceId);
+  svc.tick();                                                   // grace over...
+  assert.equal(dev(svc, deviceId).state, S.GRACE, 'stays GRACE — no automatic lock');
 });
 
 test('a wipe held by the mass-wipe limit is retried later (bug #6)', (t) => {

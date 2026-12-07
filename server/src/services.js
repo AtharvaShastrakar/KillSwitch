@@ -476,10 +476,9 @@ export function createServices({ db, secrets, config }) {
         }
       });
     }
-    // 2) Grace period over and laptop not returned → lock.
-    for (const d of q('SELECT * FROM devices WHERE state = ? AND grace_ends_at <= ?').all(S.GRACE, t)) {
-      tx(() => lockDevice(d.id, 'system', `not returned within ${config.graceDays}-day grace period`));
-    }
+    // 2) Grace period over: NO automatic lock. Locking is manual only — an admin picks the
+    //    device and locks it from the dashboard. Devices stay in GRACE and remain visible
+    //    under "Needs attention" so an admin can decide.
     // 3) Still missing after the wipe deadline → needs approval from admins.
     for (const d of q('SELECT * FROM devices WHERE state = ? AND wipe_due_at <= ?').all(S.LOCKED, t)) {
       tx(() => {
