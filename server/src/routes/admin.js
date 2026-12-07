@@ -101,6 +101,8 @@ export function adminRouter(svc, { config, secrets }) {
 
   r.post('/employees', (req, res) => res.json(svc.createEmployee(req.body || {}, req.actor)));
 
+  r.patch('/employees/:id', (req, res) => res.json(svc.updateEmployee(Number(req.params.id), req.body || {}, req.actor)));
+
   r.post('/employees/:id/offboard', (req, res) => {
     const { lastWorkingDay, lastDayInDays } = req.body || {};
     let lastDay;

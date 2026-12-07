@@ -102,6 +102,33 @@ export function createServices({ db, secrets, config }) {
     }
   }
 
+  // Admin edits an employee's details (code / name / email). Any field left out keeps its current value.
+  function updateEmployee(employeeId, { empCode, name, email }, actor) {
+    return tx(() => {
+      const emp = getEmployee(employeeId);
+      const newCode = empCode != null ? String(empCode).trim() : emp.emp_code;
+      const newName = name != null ? String(name).trim() : emp.name;
+      const newEmail = email != null ? (String(email).trim() || null) : emp.email;
+      if (!newCode) throw new HttpError(400, 'empCode cannot be empty');
+      if (!newName) throw new HttpError(400, 'name cannot be empty');
+      try {
+        q('UPDATE employees SET emp_code = ?, name = ?, email = ? WHERE id = ?')
+          .run(newCode, newName, newEmail, employeeId);
+      } catch (e) {
+        if (String(e.message).includes('UNIQUE')) throw new HttpError(409, 'employee code already exists');
+        throw e;
+      }
+      audit(actor, 'EMPLOYEE_UPDATED', {
+        employeeId,
+        details: {
+          before: { empCode: emp.emp_code, name: emp.name, email: emp.email },
+          after: { empCode: newCode, name: newName, email: newEmail },
+        },
+      });
+      return getEmployee(employeeId);
+    });
+  }
+
   function offboardEmployee(employeeId, lastDay, actor) {
     return tx(() => {
       const emp = getEmployee(employeeId);
@@ -472,7 +499,7 @@ export function createServices({ db, secrets, config }) {
 
   return {
     S, audit, tick, parseLastDay, cancelOffboarding, allowReenroll, deleteDevice, getDevice, getEmployee,
-    createEmployee, offboardEmployee, assignDevice, lockDevice, cancelLock,
+    createEmployee, updateEmployee, offboardEmployee, assignDevice, lockDevice, cancelLock,
     requestWipe, approveWipe, markReturned, revealRecoveryKey,
     createEnrollToken, enroll, deviceFromToken, heartbeat, ack, tx, q,
   };

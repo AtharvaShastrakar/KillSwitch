@@ -18,7 +18,7 @@
   const TITLES = { overview: 'Overview', devices: 'Laptops', employees: 'Employees', audit: 'Audit log', enroll: 'Enroll laptops' };
   const ACTION_LABEL = {
     ADMIN_LOGIN: 'Admin signed in', ADMIN_LOGIN_FAILED: 'Failed sign-in', ADMIN_PASSWORD_CHANGED: 'Password changed',
-    EMPLOYEE_CREATED: 'Employee added', OFFBOARDING_STARTED: 'Offboarding started', OFFBOARDING_CANCELLED: 'Exit cancelled',
+    EMPLOYEE_CREATED: 'Employee added', EMPLOYEE_UPDATED: 'Employee updated', OFFBOARDING_STARTED: 'Offboarding started', OFFBOARDING_CANCELLED: 'Exit cancelled',
     IDP_ACCOUNT_DISABLED: 'Employee left', GRACE_PERIOD_STARTED: 'Grace period started',
     DEVICE_ENROLLED: 'Laptop enrolled', DEVICE_REENROLLED: 'Laptop re-enrolled', DEVICE_ASSIGNED: 'Laptop assigned',
     DEVICE_RETURNED: 'Laptop returned', LOCK_ORDERED: 'Lock ordered', LOCK_CANCELLED: 'Lock cancelled',
@@ -263,7 +263,7 @@
       <td data-label="Status">${empPill(e.status)}</td>
       <td data-label="Last day">${fmtDate(e.last_day)}</td>
       <td data-label="Laptops">${e.device_count}</td>
-      <td data-label="Action" class="full">${e.status === 'ACTIVE'
+      <td data-label="Action" class="full"><button class="btn sm" data-act="edit-emp" data-emp="${e.id}">Edit</button> ${e.status === 'ACTIVE'
         ? `<button class="btn sm danger" data-act="offboard" data-emp="${e.id}">Start offboarding</button>`
         : `<button class="btn sm" data-act="cancel-offboard" data-emp="${e.id}">Cancel exit</button>`}</td>
     </tr>`).join('') : `<tr><td colspan="6" class="full empty">${employees.length ? 'No employees match this search.' : 'No employees yet. Add one above.'}</td></tr>`;
@@ -369,6 +369,17 @@
         if (!fd) return;
         await api(`/employees/${btn.dataset.emp}/offboard`, { body: Object.fromEntries(fd) });
         flash(`Offboarding started. Laptops lock ${me.settings.graceDays} days after the last working day unless returned.`);
+      } else if (act === 'edit-emp') {
+        const emp = employees.find((x) => String(x.id) === String(btn.dataset.emp));
+        if (!emp) return;
+        const fd = await dialog('Edit employee',
+          `<label>Employee code<input name="empCode" value="${esc(emp.emp_code)}" required></label>
+           <label>Name<input name="name" value="${esc(emp.name)}" required></label>
+           <label>Email<input name="email" type="email" value="${esc(emp.email || '')}"></label>`,
+          'Save changes');
+        if (!fd) return;
+        await api(`/employees/${emp.id}`, { method: 'PATCH', body: Object.fromEntries(fd) });
+        flash('Employee updated');
       } else if (act === 'cancel-offboard') {
         if (!await dialog('Cancel this exit?', '<p>Use this when the employee is staying. Their laptops go back to normal. If a laptop was already locked, enter its recovery key at the BitLocker screen; the agent then restores it automatically.</p>', 'Cancel exit')) return;
         await api(`/employees/${btn.dataset.emp}/cancel-offboarding`, { body: {} });
